@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net6.0;net8.0</TargetFrameworks>
+    <LangVersion>12.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>0.1.0-preview.2</Version>
+    <Authors>FxDocxPdf contributors</Authors>
+    <Description>Offline DOCX to PDF conversion for .NET.</Description>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>docx;pdf;word;conversion</PackageTags>
+    <DebugType>portable</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="../../README.md;../../NOTICE;../../LICENSE" Pack="true" PackagePath="/" />
+    <InternalsVisibleTo Include="FxDocxPdf.Tests" />
+  </ItemGroup>
+</Project>
