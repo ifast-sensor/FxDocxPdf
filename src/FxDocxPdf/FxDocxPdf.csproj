@@ -7,13 +7,17 @@
     <Version>0.5.0</Version>
     <Authors>FxDocxPdf contributors</Authors>
     <Description>Offline DOCX to PDF conversion for .NET.</Description>
+    <PackageProjectUrl>https://github.com/ifast-sensor/FxDocxPdf</PackageProjectUrl>
+    <RepositoryUrl>$(PackageProjectUrl)</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageReadmePath Condition="'$(PackageReadmePath)' == ''">../../README.md</PackageReadmePath>
     <PackageTags>docx;pdf;word;conversion</PackageTags>
     <DebugType>portable</DebugType>
   </PropertyGroup>
   <ItemGroup>
-    <None Include="../../README.md;../../NOTICE;../../LICENSE" Pack="true" PackagePath="/" />
+    <None Include="$(PackageReadmePath);../../NOTICE;../../LICENSE" Pack="true" PackagePath="/" />
     <InternalsVisibleTo Include="FxDocxPdf.Tests" />
   </ItemGroup>
 </Project>

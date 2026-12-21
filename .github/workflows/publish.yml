@@ -1,0 +1,86 @@
+name: Build, test and publish
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: |
+            6.0.x
+            8.0.x
+      - run: dotnet build FxDocxPdf.sln -c Release
+      - run: dotnet test FxDocxPdf.sln -c Release -f net6.0 --no-build
+      - run: dotnet test FxDocxPdf.sln -c Release -f net8.0 --no-build
+      - name: Pack and verify the release version
+        env:
+          RELEASE_TAG: ${{ github.event_name == 'release' && !github.event.release.prerelease && github.event.release.tag_name || '' }}
+        run: python3 .github/pack.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nuget-package
+          path: artifacts/packages/*.nupkg
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'release' && !github.event.release.prerelease && github.repository == 'ifast-sensor/FxDocxPdf'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nuget-package
+      - name: Attach the package to the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          package="FxDocxPdf.${TAG#v}.nupkg"
+          assets=$(gh release view "$TAG" --json assets --jq '.assets[].name')
+          if ! grep -Fxq "$package" <<< "$assets"; then
+            gh release upload "$TAG" "$package"
+          fi
+      - name: Explain missing NuGet configuration
+        if: vars.NUGET_USER == ''
+        run: echo "::warning::Configure NuGet Trusted Publishing and the NUGET_USER repository variable, then re-run this workflow."
+
+  nuget:
+    needs: release
+    if: vars.NUGET_USER != ''
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nuget-package
+      - uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        id: login
+        with:
+          user: ${{ vars.NUGET_USER }}
+      - name: Publish to NuGet.org
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          dotnet nuget push "FxDocxPdf.${TAG#v}.nupkg" \
+            --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY"

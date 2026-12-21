@@ -127,6 +127,14 @@ dotnet pack src/FxDocxPdf/FxDocxPdf.csproj -c Release
 
 See the [architecture and class diagrams](docs/architecture.md) for a guide to the code.
 
+## Releases
+
+The [GitHub Actions workflow](.github/workflows/publish.yml) builds and tests both targets on branch pushes and pull requests. Use **Run workflow** for a test build without publishing.
+
+To release, update `Version` in the project file, wait for the checks to pass and publish a stable GitHub Release for that commit. Use the exact version prefixed with `v` (for example, `v0.5.0`). The workflow verifies the tag, attaches the package to the release and publishes it to NuGet.org when configured. Drafts, prereleases and tag pushes do not publish packages.
+
+For the initial setup, add a [NuGet Trusted Publishing policy](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing) for owner `ifast-sensor`, repository `FxDocxPdf`, workflow `publish.yml` and environment `release`. Limit the package pattern to `FxDocxPdf` and allow new packages and versions. Set the GitHub Actions repository variable `NUGET_USER` to the NuGet profile name. If a release was published before setup, re-run its original release workflow after configuration.
+
 ## License and attribution
 
 FxDocxPdf is licensed under [Apache 2.0](LICENSE). Its DOCX reader, layout engine and PDF writer are adapted from [MiniPdf 0.43.2](https://github.com/mini-software/MiniPdf/tree/7c0c0acbdf12f1be8317456bd182c8cc2e056e51), copyright © 2026 Wei Lin. See [NOTICE](NOTICE) for attribution.
