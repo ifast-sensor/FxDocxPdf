@@ -35,6 +35,14 @@ This sample pairs a project timeline with a table of milestones and a short deci
 | --- | --- |
 | [![DOCX showing a library renovation schedule](samples/project-brief/docx.png)](samples/project-brief/docx.png) | [![PDF showing the schedule and milestones](samples/project-brief/pdf.png)](samples/project-brief/pdf.png) |
 
+### Vector graphics in EMF and WMF
+
+This simulated motor cycle combines an EMF speed curve with a WMF timing diagram. Open the PDF, zoom in on the curve and try selecting the axis labels **转速** (speed) and **时间** (time). Both drawings retain their vector paths and text. The PNG files below are previews.
+
+| [Word document](samples/vector-graphics/vector-graphics.docx) | [Converted PDF](samples/vector-graphics/vector-graphics.pdf) |
+| --- | --- |
+| [![Word preview of the EMF motor speed curve and WMF timing diagram](samples/vector-graphics/docx.png)](samples/vector-graphics/docx.png) | [![FxDocxPdf output with the bilingual curve and four operating phases](samples/vector-graphics/pdf.png)](samples/vector-graphics/pdf.png) |
+
 ## Fonts and streams
 
 To use a local font file for one conversion, set the key to the family name in the DOCX. Replace the name and path below with your own.
@@ -93,9 +101,13 @@ Null arguments throw `ArgumentNullException`. The path overload checks file exte
 
 ## Images
 
-The PDF preserves rectangular crops on JPEG and PNG images. **The full image is still embedded.** If you need to hide sensitive information, edit the image before inserting it into the DOCX.
+The writer preserves rectangular crops on JPEG, PNG and supported EMF and WMF images. **The full image is still embedded.** If you need to hide sensitive information, edit the image before inserting it into the DOCX.
 
-EMF and WMF support is limited to a single full-frame, uncompressed 24-bit or 32-bit RGB bitmap copied directly to the destination. The fourth byte is ignored. The reader rejects vector paths, text, additional layers and unsupported records with `UnsupportedImageFormat` (1006). Export complex graphics to PNG before inserting them in Word. See [image handling](docs/architecture.md#image-handling) for the accepted records.
+For EMF and WMF drawings, the writer keeps supported paths as PDF vectors and labels as selectable text. It also accepts one full-frame, uncompressed 24-bit or 32-bit RGB bitmap, including a bitmap underneath vector marks. Labels use the same font settings as body text.
+
+Support covers a subset of drawing records. For example, gradients, patterned brushes, glyph-index text and multiple bitmaps produce `UnsupportedImageFormat` (1006). If a drawing uses unsupported records, export it to PNG before inserting it in Word.
+
+See the [metafile pipeline](docs/metafile-pipeline.svg), [class diagram](docs/metafile-classes.svg) and [supported records and limitations](docs/architecture.md#metafile-support).
 
 ## Rendering limits
 

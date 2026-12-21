@@ -27,13 +27,13 @@ public class MetafileTests
     }
 
     [Theory]
-    [InlineData("emf", 88, 54)] // line drawing
+    [InlineData("emf", 88, 54)] // wrong record size for a line
     [InlineData("emf", 136, int.MaxValue)] // invalid bitmap offset
     [InlineData("emf", 156, 0)] // raster operation other than SRCCOPY
     [InlineData("emf", 168 + 4, int.MaxValue)] // inconsistent width
     [InlineData("emf", 216, 81)] // more drawing instead of EOF
     [InlineData("wmf", 18, int.MaxValue)] // invalid record length
-    [InlineData("wmf", 22, 0x0521)] // text drawing
+    [InlineData("wmf", 22, 0x0521)] // inconsistent text length
     [InlineData("wmf", 46 + 16, 1)] // compressed DIB
     public void RejectsUnsupportedOrMalformedRecordsBeforeWriting(string format, int offset, int value)
     {
@@ -44,6 +44,27 @@ public class MetafileTests
         var error = Assert.Throws<DocxConversionException>(() => DocxConverter.ConvertToPdf(input, output));
         Assert.Equal(ConversionError.UnsupportedImageFormat, error.Code);
         Assert.Equal(0, output.Length);
+    }
+
+    [Fact]
+    public void PreservesBitmapBelowVectorOverlayAndResolvesBothObjects()
+    {
+        var bytes = Wmf();
+        byte[] line = { 5, 0, 0, 0, 0x13, 2, 2, 0, 1, 0 };
+        var mixed = bytes[..^6].Concat(line).Concat(bytes[^6..]).ToArray();
+        WriteInt32LittleEndian(mixed.AsSpan(6), mixed.Length / 2);
+        using var input = SampleDocx.Create(SampleDocx.Image(false), image: true, extension: "wmf", data: mixed);
+        var pdf = Encoding.Latin1.GetString(DocxConverter.ConvertToPdf(input));
+        Assert.Contains("/Subtype /Form", pdf);
+        Assert.Contains("/Subtype /Image", pdf);
+        Assert.Contains("/XObject << /Bm ", pdf);
+        Assert.Contains("/Bm Do", pdf);
+        Assert.Contains("1 2 l", pdf);
+        Assert.True(pdf.IndexOf("/Bm Do", StringComparison.Ordinal) < pdf.IndexOf("1 2 l", StringComparison.Ordinal));
+        string[] xref = pdf.Split("xref\n")[1].Split('\n');
+        int total = int.Parse(xref[0].Split(' ')[1]);
+        for (int i = 1; i < total; i++)
+            Assert.StartsWith($"{i} 0 obj", pdf[int.Parse(xref[i + 1][..10])..]);
     }
 
     [Fact]

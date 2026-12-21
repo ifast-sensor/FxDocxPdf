@@ -283,7 +283,7 @@ internal sealed partial class PdfWriter
         if (diagnostics == null) return;
 
         foreach (var group in pages
-            .SelectMany(page => page.TextBlocks)
+            .SelectMany(TextForFonts)
             .Where(block => !string.IsNullOrWhiteSpace(block.Text)
                 && !string.IsNullOrWhiteSpace(block.PreferredFontName))
             .GroupBy(block => block.PreferredFontName!, StringComparer.OrdinalIgnoreCase))

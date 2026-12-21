@@ -7,7 +7,7 @@ namespace FxDocxPdf;
 
 internal sealed partial class PdfWriter
 {
-    private static string BuildContentStream(PdfPage page, bool hasUnicodeFont, Dictionary<int, int>? cpToFontSlot, List<EmbeddedFontInfo>? embeddedFonts, Dictionary<string, int>? fontNameToSlot = null)
+    private static string BuildContentStream(PdfPage page, FontResources resources)
     {
         var sb = new StringBuilder();
 
@@ -178,7 +178,40 @@ internal sealed partial class PdfWriter
         }
 
         // Render text blocks on top
-        foreach (var block in page.TextBlocks)
+        AppendTextBlocks(sb, page.TextBlocks, resources);
+
+        // Draw form-control overlays after text so source text remains a single,
+        // extractable block while viewer rendering uses stable vector geometry.
+        foreach (var rect in page.OverlayRects)
+        {
+            sb.Append($"{rect.FillColor.R.ToString("F3", CultureInfo.InvariantCulture)} " +
+                      $"{rect.FillColor.G.ToString("F3", CultureInfo.InvariantCulture)} " +
+                      $"{rect.FillColor.B.ToString("F3", CultureInfo.InvariantCulture)} rg\n");
+            sb.Append($"{rect.X.ToString("F3", CultureInfo.InvariantCulture)} " +
+                      $"{rect.Y.ToString("F3", CultureInfo.InvariantCulture)} " +
+                      $"{rect.Width.ToString("F3", CultureInfo.InvariantCulture)} " +
+                      $"{rect.Height.ToString("F3", CultureInfo.InvariantCulture)} re f\n");
+        }
+        foreach (var line in page.OverlayLines)
+        {
+            sb.Append($"{line.Color.R.ToString("F3", CultureInfo.InvariantCulture)} " +
+                      $"{line.Color.G.ToString("F3", CultureInfo.InvariantCulture)} " +
+                      $"{line.Color.B.ToString("F3", CultureInfo.InvariantCulture)} RG\n");
+            sb.Append($"{line.LineWidth.ToString("F3", CultureInfo.InvariantCulture)} w\n");
+            sb.Append($"{line.X1.ToString("F3", CultureInfo.InvariantCulture)} " +
+                      $"{line.Y1.ToString("F3", CultureInfo.InvariantCulture)} m\n");
+            sb.Append($"{line.X2.ToString("F3", CultureInfo.InvariantCulture)} " +
+                      $"{line.Y2.ToString("F3", CultureInfo.InvariantCulture)} l S\n");
+        }
+
+        return sb.ToString();
+    }
+
+    private static void AppendTextBlocks(StringBuilder sb, IEnumerable<PdfTextBlock> blocks, FontResources resources)
+    {
+        var (embeddedFonts, cpToFontSlot, fontNameToSlot) = resources;
+        bool hasUnicodeFont = embeddedFonts.Count > 0;
+        foreach (var block in blocks)
         {
             var fontSize = block.FontSize.ToString(CultureInfo.InvariantCulture);
             var x = block.X.ToString(CultureInfo.InvariantCulture);
@@ -574,32 +607,6 @@ internal sealed partial class PdfWriter
                 sb.Append($"{x1} {y1} m {x2} {y1} l S\n");
             }
         }
-
-        // Draw form-control overlays after text so source text remains a single,
-        // extractable block while viewer rendering uses stable vector geometry.
-        foreach (var rect in page.OverlayRects)
-        {
-            sb.Append($"{rect.FillColor.R.ToString("F3", CultureInfo.InvariantCulture)} " +
-                      $"{rect.FillColor.G.ToString("F3", CultureInfo.InvariantCulture)} " +
-                      $"{rect.FillColor.B.ToString("F3", CultureInfo.InvariantCulture)} rg\n");
-            sb.Append($"{rect.X.ToString("F3", CultureInfo.InvariantCulture)} " +
-                      $"{rect.Y.ToString("F3", CultureInfo.InvariantCulture)} " +
-                      $"{rect.Width.ToString("F3", CultureInfo.InvariantCulture)} " +
-                      $"{rect.Height.ToString("F3", CultureInfo.InvariantCulture)} re f\n");
-        }
-        foreach (var line in page.OverlayLines)
-        {
-            sb.Append($"{line.Color.R.ToString("F3", CultureInfo.InvariantCulture)} " +
-                      $"{line.Color.G.ToString("F3", CultureInfo.InvariantCulture)} " +
-                      $"{line.Color.B.ToString("F3", CultureInfo.InvariantCulture)} RG\n");
-            sb.Append($"{line.LineWidth.ToString("F3", CultureInfo.InvariantCulture)} w\n");
-            sb.Append($"{line.X1.ToString("F3", CultureInfo.InvariantCulture)} " +
-                      $"{line.Y1.ToString("F3", CultureInfo.InvariantCulture)} m\n");
-            sb.Append($"{line.X2.ToString("F3", CultureInfo.InvariantCulture)} " +
-                      $"{line.Y2.ToString("F3", CultureInfo.InvariantCulture)} l S\n");
-        }
-
-        return sb.ToString();
     }
 
     private static void AppendImageBlock(StringBuilder sb, PdfImageBlock img, int index)

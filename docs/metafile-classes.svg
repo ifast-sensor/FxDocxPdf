@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 926" width="1200" height="926" role="img" aria-labelledby="title desc">
+<title id="title">Metafile classes and responsibilities</title><desc id="desc">Playback and State are private to MetafileReader. Only the completed drawing passes through layout to PdfWriter.</desc>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#506d86"/></marker>
+<marker id="triangle" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="12" markerHeight="12" orient="auto"><path d="M1 1 13 7 1 13Z" fill="white" stroke="#506d86"/></marker>
+</defs>
+<rect width="1200" height="926" fill="#f4f7fa"/>
+<g font-family="Arial,Helvetica,sans-serif">
+<text x="42" y="43" font-size="16" font-weight="700" letter-spacing="2" fill="#0d7468">FxDocxPdf  /  EMF + WMF</text>
+<text x="42" y="86" font-size="34" font-weight="700" fill="#122f4c">Metafile classes and responsibilities</text>
+<text x="42" y="117" font-size="18" fill="#43637e">Playback and State are private to MetafileReader. Only the completed drawing passes through layout to PdfWriter.</text>
+<rect x="42" y="153" width="304" height="104" rx="9" fill="white" stroke="#224871" stroke-width="1.4"/>
+<path d="M51 154h286q8 0 8 8v30h-302v-30q0 -8 8 -8Z" fill="#e3edf9"/>
+<text x="194" y="179" font-size="19" text-anchor="middle" font-weight="700" fill="#224871">MetafileReader</text>
+<text x="194" y="216" font-size="16" text-anchor="middle" font-weight="400" fill="#395975">ReadEmf()   /   ReadWmf()</text>
+<text x="194" y="241" font-size="16" text-anchor="middle" font-weight="400" fill="#395975">DecodeBitmap()</text>
+<rect x="448" y="153" width="304" height="104" rx="9" fill="white" stroke="#0a665f" stroke-width="1.4"/>
+<path d="M457 154h286q8 0 8 8v30h-302v-30q0 -8 8 -8Z" fill="#dbf3ee"/>
+<text x="600" y="179" font-size="19" text-anchor="middle" font-weight="700" fill="#0a665f">Playback</text>
+<text x="600" y="216" font-size="16" text-anchor="middle" font-weight="400" fill="#395975">Emf()   /   Wmf()   /   Finish()</text>
+<text x="600" y="241" font-size="16" text-anchor="middle" font-weight="400" fill="#395975">Handles and saved states</text>
+<rect x="854" y="153" width="304" height="104" rx="9" fill="white" stroke="#0a665f" stroke-width="1.4"/>
+<path d="M863 154h286q8 0 8 8v30h-302v-30q0 -8 8 -8Z" fill="#dbf3ee"/>
+<text x="1006" y="179" font-size="19" text-anchor="middle" font-weight="700" fill="#0a665f">State</text>
+<text x="1006" y="216" font-size="16" text-anchor="middle" font-weight="400" fill="#395975">Pen, fill, font, current point</text>
+<text x="1006" y="241" font-size="16" text-anchor="middle" font-weight="400" fill="#395975">Window, viewport and transform</text>
+<path d="M346 205H448" fill="none" stroke="#506d86" stroke-width="2" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+<text x="397" y="191" font-size="15" text-anchor="middle" font-weight="400" fill="#395975">uses</text>
+<path d="M752 205H854" fill="none" stroke="#506d86" stroke-width="2"/>
+<path d="M0 0 11 -7 22 0 11 7Z" fill="#506d86" transform="translate(752 205) rotate(0)"/>
+<text x="803" y="191" font-size="15" text-anchor="middle" font-weight="400" fill="#395975">1..*</text>
+<rect x="448" y="331" width="304" height="104" rx="9" fill="white" stroke="#224871" stroke-width="1.4"/>
+<path d="M457 332h286q8 0 8 8v30h-302v-30q0 -8 8 -8Z" fill="#e3edf9"/>
+<text x="600" y="357" font-size="19" text-anchor="middle" font-weight="700" fill="#224871">ImageContent</text>
+<text x="600" y="394" font-size="16" text-anchor="middle" font-weight="400" fill="#395975">Format, Data, Drawing</text>
+<text x="600" y="419" font-size="16" text-anchor="middle" font-weight="400" fill="#395975">Alpha, Crop</text>
+<rect x="42" y="331" width="304" height="104" rx="9" fill="white" stroke="#224871" stroke-width="1.4"/>
+<path d="M51 332h286q8 0 8 8v30h-302v-30q0 -8 8 -8Z" fill="#e3edf9"/>
+<text x="194" y="357" font-size="19" text-anchor="middle" font-weight="700" fill="#224871">PdfImageBlock</text>
+<text x="194" y="394" font-size="16" text-anchor="middle" font-weight="400" fill="#395975">Image, X, Y</text>
+<text x="194" y="419" font-size="16" text-anchor="middle" font-weight="400" fill="#395975">RenderWidth, RenderHeight</text>
+<rect x="854" y="331" width="304" height="104" rx="9" fill="white" stroke="#794810" stroke-width="1.4"/>
+<path d="M863 332h286q8 0 8 8v30h-302v-30q0 -8 8 -8Z" fill="#fcebd5"/>
+<text x="1006" y="357" font-size="19" text-anchor="middle" font-weight="700" fill="#794810">PdfWriter</text>
+<text x="1006" y="394" font-size="16" text-anchor="middle" font-weight="400" fill="#395975">WriteMetafile()</text>
+<text x="1006" y="419" font-size="16" text-anchor="middle" font-weight="400" fill="#395975">WriteImageXObject()</text>
+<path d="M600 257V331" fill="none" stroke="#506d86" stroke-width="2" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+<text x="643" y="298" font-size="15" text-anchor="middle" font-weight="400" fill="#395975">creates</text>
+<path d="M346 383H448" fill="none" stroke="#506d86" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="397" y="369" font-size="15" text-anchor="middle" font-weight="400" fill="#395975">Image</text>
+<path d="M854 383H752" fill="none" stroke="#506d86" stroke-width="2" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+<text x="803" y="369" font-size="15" text-anchor="middle" font-weight="400" fill="#395975">reads</text>
+<rect x="448" y="504" width="304" height="104" rx="9" fill="white" stroke="#0a665f" stroke-width="1.4"/>
+<path d="M457 505h286q8 0 8 8v30h-302v-30q0 -8 8 -8Z" fill="#dbf3ee"/>
+<text x="600" y="530" font-size="19" text-anchor="middle" font-weight="700" fill="#0a665f">MetafileDrawing</text>
+<text x="600" y="567" font-size="16" text-anchor="middle" font-weight="400" fill="#395975">Origin, Size, Bitmap</text>
+<text x="600" y="592" font-size="16" text-anchor="middle" font-weight="400" fill="#395975">Commands in paint order</text>
+<rect x="854" y="504" width="304" height="104" rx="9" fill="white" stroke="#224871" stroke-width="1.4"/>
+<path d="M863 505h286q8 0 8 8v30h-302v-30q0 -8 8 -8Z" fill="#e3edf9"/>
+<text x="1006" y="530" font-size="19" text-anchor="middle" font-weight="700" fill="#224871">PdfTextBlock</text>
+<text x="1006" y="567" font-size="16" text-anchor="middle" font-weight="400" fill="#395975">Text, FontSize, Color</text>
+<text x="1006" y="592" font-size="16" text-anchor="middle" font-weight="400" fill="#395975">Style and preferred font</text>
+<path d="M600 435V504" fill="none" stroke="#506d86" stroke-width="2"/>
+<path d="M0 0 11 -7 22 0 11 7Z" fill="#506d86" transform="translate(600 435) rotate(90)"/>
+<text x="633" y="475" font-size="15" text-anchor="middle" font-weight="400" fill="#395975">0..1</text>
+<rect x="42" y="504" width="304" height="79" rx="9" fill="white" stroke="#0a665f" stroke-width="1.4"/>
+<path d="M51 505h286q8 0 8 8v30h-302v-30q0 -8 8 -8Z" fill="#dbf3ee"/>
+<text x="194" y="530" font-size="19" text-anchor="middle" font-weight="700" fill="#0a665f">MetaCommand</text>
+<text x="194" y="567" font-size="16" text-anchor="middle" font-weight="400" fill="#395975">Abstract record</text>
+<path d="M448 544H346" fill="none" stroke="#506d86" stroke-width="2"/>
+<path d="M0 0 11 -7 22 0 11 7Z" fill="#506d86" transform="translate(448 544) rotate(180)"/>
+<text x="395" y="530" font-size="15" text-anchor="middle" font-weight="400" fill="#395975">1..*</text>
+<rect x="42" y="710" width="252" height="104" rx="9" fill="white" stroke="#0a665f" stroke-width="1.4"/>
+<path d="M51 711h234q8 0 8 8v30h-250v-30q0 -8 8 -8Z" fill="#dbf3ee"/>
+<text x="168" y="736" font-size="19" text-anchor="middle" font-weight="700" fill="#0a665f">MetaPath</text>
+<text x="168" y="773" font-size="16" text-anchor="middle" font-weight="400" fill="#395975">Points and Bézier controls</text>
+<text x="168" y="798" font-size="16" text-anchor="middle" font-weight="400" fill="#395975">Pen, fill, clip, fill rule</text>
+<rect x="320" y="710" width="230" height="104" rx="9" fill="white" stroke="#0a665f" stroke-width="1.4"/>
+<path d="M329 711h212q8 0 8 8v30h-228v-30q0 -8 8 -8Z" fill="#dbf3ee"/>
+<text x="435" y="736" font-size="19" text-anchor="middle" font-weight="700" fill="#0a665f">MetaSave</text>
+<text x="435" y="773" font-size="16" text-anchor="middle" font-weight="400" fill="#395975">Save or restore</text>
+<text x="435" y="798" font-size="16" text-anchor="middle" font-weight="400" fill="#395975">the graphics state</text>
+<rect x="576" y="710" width="236" height="104" rx="9" fill="white" stroke="#0a665f" stroke-width="1.4"/>
+<path d="M585 711h218q8 0 8 8v30h-234v-30q0 -8 8 -8Z" fill="#dbf3ee"/>
+<text x="694" y="736" font-size="19" text-anchor="middle" font-weight="700" fill="#0a665f">MetaBitmap</text>
+<text x="694" y="773" font-size="16" text-anchor="middle" font-weight="400" fill="#395975">Place the drawing’s</text>
+<text x="694" y="798" font-size="16" text-anchor="middle" font-weight="400" fill="#395975">optional bitmap</text>
+<rect x="838" y="710" width="320" height="104" rx="9" fill="white" stroke="#0a665f" stroke-width="1.4"/>
+<path d="M847 711h302q8 0 8 8v30h-318v-30q0 -8 8 -8Z" fill="#dbf3ee"/>
+<text x="998" y="736" font-size="19" text-anchor="middle" font-weight="700" fill="#0a665f">MetaText</text>
+<text x="998" y="773" font-size="16" text-anchor="middle" font-weight="400" fill="#395975">Block, matrix, alignment</text>
+<text x="998" y="798" font-size="16" text-anchor="middle" font-weight="400" fill="#395975">Background and advances</text>
+<path d="M168 710V649H998V710" fill="none" stroke="#506d86" stroke-width="2" stroke-linejoin="round" />
+<path d="M435 710V649" fill="none" stroke="#506d86" stroke-width="2" stroke-linejoin="round" />
+<path d="M694 710V649" fill="none" stroke="#506d86" stroke-width="2" stroke-linejoin="round" />
+<path d="M194 649V583" fill="none" stroke="#506d86" stroke-width="2" stroke-linejoin="round" marker-end="url(#triangle)"/>
+<path d="M1080 710V608" fill="none" stroke="#506d86" stroke-width="2"/>
+<path d="M0 0 11 -7 22 0 11 7Z" fill="#506d86" transform="translate(1080 710) rotate(-90)"/>
+<text x="1120" y="664" font-size="15" text-anchor="middle" font-weight="400" fill="#395975">Block</text>
+<path d="M48 873H111" fill="none" stroke="#506d86" stroke-width="2"/>
+<path d="M0 0 11 -7 22 0 11 7Z" fill="#506d86" transform="translate(48 873) rotate(0)"/>
+<text x="125" y="879" font-size="16" text-anchor="start" font-weight="400" fill="#395975">Composition</text>
+<path d="M321 873H385" fill="none" stroke="#506d86" stroke-width="2" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+<text x="400" y="879" font-size="16" text-anchor="start" font-weight="400" fill="#395975">Dependency</text>
+<path d="M608 873H672" fill="none" stroke="#506d86" stroke-width="2" stroke-linejoin="round" marker-end="url(#triangle)"/>
+<text x="687" y="879" font-size="16" text-anchor="start" font-weight="400" fill="#395975">Inheritance</text>
+<path d="M892 873H956" fill="none" stroke="#506d86" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="972" y="879" font-size="16" text-anchor="start" font-weight="400" fill="#395975">Reference</text>
+</g>
+</svg>

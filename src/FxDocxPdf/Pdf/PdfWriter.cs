@@ -7,7 +7,7 @@ namespace FxDocxPdf;
 
 /// <summary>
 /// Low-level PDF writer. Produces valid PDF 1.4 output with Helvetica font.
-/// Supports embedded JPEG and PNG images via PDF Image XObjects.
+/// Uses image XObjects for pixels and form XObjects for vector drawings.
 /// </summary>
 internal sealed partial class PdfWriter
 {
@@ -60,6 +60,28 @@ internal sealed partial class PdfWriter
     private static readonly object MeasureFontCacheLock = new();
     private static readonly Dictionary<string, FontMeasureInfo?> MeasureFontCache = new(StringComparer.OrdinalIgnoreCase);
 
+    // Page text and labels inside a form share the same font slots and resources.
+    private sealed record FontResources(List<EmbeddedFontInfo> Fonts,
+        Dictionary<int, int> Slots, Dictionary<string, int> Names);
+
+    private void WriteFontResources(List<EmbeddedFontInfo> embeddedFonts)
+    {
+        // Font dictionary: F1, F1B, F1I, F1BI + Fn for each embedded font
+        WriteRaw("/Font << /F1 3 0 R /F1B 4 0 R /F1I 5 0 R /F1BI 6 0 R");
+        for (var fi = 0; fi < embeddedFonts.Count; fi++)
+            WriteRaw($" /F{fi + 2} {embeddedFonts[fi].Type0Obj} 0 R");
+        WriteRaw(" >>\n");
+    }
+
+    private static IEnumerable<PdfTextBlock> TextForFonts(PdfPage page)
+    {
+        foreach (var block in page.TextBlocks) yield return block;
+        foreach (var image in page.ImageBlocks)
+            if (image.Image.Drawing is { } drawing)
+                foreach (var command in drawing.Commands)
+                    if (command is MetaText label) yield return label.Block;
+    }
+
     internal void Write(PdfDocument document)
     {
         // PDF Header
@@ -87,7 +109,7 @@ internal sealed partial class PdfWriter
         // Track preferred font names that need a bold italic variant embedded.
         var boldItalicPreferredFontNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var page in pages)
-            foreach (var block in page.TextBlocks)
+            foreach (var block in TextForFonts(page))
             {
                 bool blockNeedsUnicode = false;
                 foreach (var ch in block.Text)
@@ -130,7 +152,7 @@ internal sealed partial class PdfWriter
         // would fall back to the built-in Helvetica instead of the document's
         // intended font (e.g. Times New Roman).
         foreach (var page in pages)
-            foreach (var block in page.TextBlocks)
+            foreach (var block in TextForFonts(page))
             {
                 if (string.IsNullOrWhiteSpace(block.PreferredFontName)) continue;
                 if (!ShouldEmbedPreferredFont(block)
@@ -492,10 +514,12 @@ internal sealed partial class PdfWriter
                     fontNameToSlot[prefName] = embIdx;
         }
 
+        var resources = new FontResources(embeddedFonts, cpToFontSlot, fontNameToSlot);
+
         // Pre-build content streams
         var contentStreams = new List<byte[]>(pageCount);
         for (var i = 0; i < pageCount; i++)
-            contentStreams.Add(System.Text.Encoding.Latin1.GetBytes(BuildContentStream(pages[i], embeddedFonts.Count > 0, cpToFontSlot, embeddedFonts, fontNameToSlot)));
+            contentStreams.Add(System.Text.Encoding.Latin1.GetBytes(BuildContentStream(pages[i], resources)));
 
         // Allocate object numbers.
         //   1 = Catalog, 2 = Pages, 3 = Font F1 (Helvetica/WinAnsi), 4 = Font F1B (Helvetica-Bold/WinAnsi)
@@ -517,26 +541,26 @@ internal sealed partial class PdfWriter
 
         var contentObjNums = new List<int>(pageCount);
         var imageObjNums = new List<List<int>>(pageCount);
-        var imageMaskObjNums = new List<List<int>>(pageCount); // SMask objects for RGBA PNGs
+        var imageAuxObjNums = new List<List<int>>(pageCount); // SMask for PNG or a bitmap within a form
         var pageObjNums = new List<int>(pageCount);
 
         for (var i = 0; i < pageCount; i++)
         {
             contentObjNums.Add(nextObj++);
             var imgNums = new List<int>();
-            var maskNums = new List<int>();
+            var auxNums = new List<int>();
             for (var j = 0; j < pages[i].ImageBlocks.Count; j++)
             {
                 imgNums.Add(nextObj++);
                 var image = pages[i].ImageBlocks[j].Image;
-                // Allocate extra object for SMask if the image is RGBA PNG
-                if (image.Format == ImageFormat.Png && IsRgbaPng(image.Data))
-                    maskNums.Add(nextObj++);
+                // Allocate auxiliary resources only for images which need them.
+                if (image.Drawing?.Bitmap != null || (image.Format == ImageFormat.Png && IsRgbaPng(image.Data)))
+                    auxNums.Add(nextObj++);
                 else
-                    maskNums.Add(0); // no mask needed
+                    auxNums.Add(0); // no mask needed
             }
             imageObjNums.Add(imgNums);
-            imageMaskObjNums.Add(maskNums);
+            imageAuxObjNums.Add(auxNums);
             pageObjNums.Add(nextObj++);
         }
 
@@ -653,7 +677,11 @@ internal sealed partial class PdfWriter
             // Image XObjects
             for (var j = 0; j < page.ImageBlocks.Count; j++)
             {
-                WriteImageXObject(imageObjNums[i][j], page.ImageBlocks[j].Image, imageMaskObjNums[i][j]);
+                var image = page.ImageBlocks[j].Image;
+                if (image.Drawing is { } drawing)
+                    WriteMetafile(imageObjNums[i][j], drawing, imageAuxObjNums[i][j], resources);
+                else
+                    WriteImageXObject(imageObjNums[i][j], image, imageAuxObjNums[i][j]);
             }
 
             // Page dictionary
@@ -664,11 +692,7 @@ internal sealed partial class PdfWriter
             WriteRaw($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {w} {h}]\n");
             WriteRaw($"/Contents {contentObjNums[i]} 0 R\n");
             WriteRaw("/Resources <<\n");
-            // Font dictionary: F1, F1B, F1I, F1BI + Fn for each embedded font
-            WriteRaw("/Font << /F1 3 0 R /F1B 4 0 R /F1I 5 0 R /F1BI 6 0 R");
-            for (var fi = 0; fi < embeddedFonts.Count; fi++)
-                WriteRaw($" /F{fi + 2} {embeddedFonts[fi].Type0Obj} 0 R");
-            WriteRaw(" >>\n");
+            WriteFontResources(embeddedFonts);
             if (imageObjNums[i].Count > 0)
             {
                 WriteRaw("/XObject <<\n");
@@ -688,7 +712,7 @@ internal sealed partial class PdfWriter
                     if (page.ImageBlocks[j].Image.Alpha < 1f)
                     {
                         var ca = page.ImageBlocks[j].Image.Alpha.ToString("F3", CultureInfo.InvariantCulture);
-                        WriteRaw($"/GS_A{j} << /Type /ExtGState /ca {ca} >>\n");
+                        WriteRaw($"/GS_A{j} << /Type /ExtGState /ca {ca} /CA {ca} >>\n");
                     }
                 }
                 for (var j = 0; j < page.RectBlocks.Count; j++)
@@ -696,7 +720,7 @@ internal sealed partial class PdfWriter
                     if (page.RectBlocks[j].Alpha < 1f)
                     {
                         var ca = page.RectBlocks[j].Alpha.ToString("F3", CultureInfo.InvariantCulture);
-                        WriteRaw($"/GS_R{j} << /Type /ExtGState /ca {ca} >>\n");
+                        WriteRaw($"/GS_R{j} << /Type /ExtGState /ca {ca} /CA {ca} >>\n");
                     }
                 }
                 for (var j = 0; j < page.PolygonBlocks.Count; j++)
@@ -704,7 +728,7 @@ internal sealed partial class PdfWriter
                     if (page.PolygonBlocks[j].Alpha < 1f)
                     {
                         var ca = page.PolygonBlocks[j].Alpha.ToString("F3", CultureInfo.InvariantCulture);
-                        WriteRaw($"/GS_P{j} << /Type /ExtGState /ca {ca} >>\n");
+                        WriteRaw($"/GS_P{j} << /Type /ExtGState /ca {ca} /CA {ca} >>\n");
                     }
                 }
                 WriteRaw(">>\n");
